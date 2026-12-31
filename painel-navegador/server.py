@@ -77,10 +77,14 @@ async def live(ws:WebSocket):
                         if type(x) is int and type(y) is int and 0<=x<1280 and 0<=y<900: await page.mouse.click(x,y)
                     elif typ=="key":
                         k=m.get("key","")
-                        if k in ("Enter","Tab","Backspace","Delete","Escape","ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Home","End"): await page.keyboard.press(k)
+                        if k in ("Enter","Tab","Backspace","Delete","Escape","ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Home","End"):
+                            await page.keyboard.press(k)
+                            await ws.send_json({"ack":"key","key":k,"ok":True})
                     elif typ=="text":
                         v=m.get("value","")
-                        if isinstance(v,str) and len(v)<=512: await page.keyboard.insert_text(v)
+                        if isinstance(v,str) and len(v)<=512:
+                            await page.keyboard.type(v,delay=18)
+                            await ws.send_json({"ack":"text","length":len(v),"ok":True})
                     elif typ=="scroll":
                         d=m.get("delta",0)
                         if type(d) is int and abs(d)<=1500: await page.mouse.wheel(0,d)
