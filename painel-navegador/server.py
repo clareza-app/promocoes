@@ -8,7 +8,7 @@ from playwright.async_api import async_playwright
 TOKEN=os.environ["PANEL_TOKEN"]
 if len(TOKEN)<32: raise RuntimeError("PANEL_TOKEN precisa ter pelo menos 32 caracteres")
 DATA=Path(os.getenv("DATA_DIR","./data")); DATA.mkdir(parents=True,exist_ok=True)
-START="https://affiliate.shopee.com.br/"
+START="https://shopee.com.br/"
 app=FastAPI(docs_url=None,redoc_url=None,openapi_url=None)
 lock=asyncio.Lock(); session_lock=asyncio.Lock(); pw=context=page=None
 
