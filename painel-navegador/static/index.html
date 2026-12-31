@@ -18,5 +18,10 @@ document.querySelector('#back').onclick=()=>send({type:'back'});document.querySe
 screen.onclick=e=>{const r=screen.getBoundingClientRect();send({type:'click',x:Math.round((e.clientX-r.left)*1280/r.width),y:Math.round((e.clientY-r.top)*900/r.height)});};
 screen.onwheel=e=>{e.preventDefault();send({type:'scroll',delta:Math.max(-1500,Math.min(1500,Math.round(e.deltaY)))});};
 let touchY=null;screen.addEventListener('touchstart',e=>{touchY=e.touches[0].clientY},{passive:true});screen.addEventListener('touchend',e=>{if(touchY!==null){const d=touchY-e.changedTouches[0].clientY;if(Math.abs(d)>18)send({type:'scroll',delta:Math.max(-1500,Math.min(1500,Math.round(d*2)))});touchY=null;}},{passive:true});
-document.querySelector('#send').onclick=()=>{const i=document.querySelector('#typing');send({type:'text',value:i.value});i.value='';};document.querySelectorAll('[data-key]').forEach(b=>b.onclick=()=>send({type:'key',key:b.dataset.key}));
+const typing=document.querySelector('#typing');
+function sendTyping(andEnter=false){if(!ws||ws.readyState!==1){status.textContent='Conecte o navegador antes de digitar';return;}const value=typing.value;if(value)send({type:'text',value});typing.value='';if(andEnter)send({type:'key',key:'Enter'});}
+document.querySelector('#send').onclick=()=>sendTyping(false);
+typing.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();e.stopPropagation();sendTyping(true);}});
+document.querySelectorAll('[data-key]').forEach(b=>b.onclick=()=>send({type:'key',key:b.dataset.key}));
+
 </script></body></html>
