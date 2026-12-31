@@ -96,11 +96,31 @@ async def live(ws:WebSocket):
                         d=m.get("delta",0)
                         if type(d) is int and abs(d)<=1500: await page.mouse.wheel(0,d)
                     elif typ=="navigate":
-                        dest=await safe_url(m.get("url",""))
-                        await page.goto(dest,wait_until="domcontentloaded",timeout=60000)
-                    elif typ=="back": await page.go_back(wait_until="domcontentloaded",timeout=30000)
-                    elif typ=="forward": await page.go_forward(wait_until="domcontentloaded",timeout=30000)
-                    elif typ=="home": await page.goto(START,wait_until="domcontentloaded",timeout=60000)
+                        raw=m.get("url","")
+                        try:
+                            dest=await safe_url(raw)
+                            await page.goto(dest,wait_until="commit",timeout=20000)
+                            await ws.send_json({"ack":"navigate","url":page.url,"ok":True})
+                        except Exception as e:
+                            await ws.send_json({"ack":"navigate","ok":False,"error":str(e)[:240]})
+                    elif typ=="back":
+                        try:
+                            await page.go_back(wait_until="commit",timeout=15000)
+                            await ws.send_json({"ack":"navigate","url":page.url,"ok":True})
+                        except Exception as e:
+                            await ws.send_json({"ack":"navigate","ok":False,"error":str(e)[:240]})
+                    elif typ=="forward":
+                        try:
+                            await page.go_forward(wait_until="commit",timeout=15000)
+                            await ws.send_json({"ack":"navigate","url":page.url,"ok":True})
+                        except Exception as e:
+                            await ws.send_json({"ack":"navigate","ok":False,"error":str(e)[:240]})
+                    elif typ=="home":
+                        try:
+                            await page.goto(START,wait_until="commit",timeout=20000)
+                            await ws.send_json({"ack":"navigate","url":page.url,"ok":True})
+                        except Exception as e:
+                            await ws.send_json({"ack":"navigate","ok":False,"error":str(e)[:240]})
         tasks=[asyncio.create_task(frames()),asyncio.create_task(controls())]
         done,pending=await asyncio.wait(tasks,return_when=asyncio.FIRST_COMPLETED)
         for t in pending: t.cancel()
