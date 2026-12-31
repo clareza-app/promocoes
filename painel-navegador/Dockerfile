@@ -6,4 +6,4 @@ COPY . .
 RUN mkdir -p /app/data
 ENV DATA_DIR=/app/data
 EXPOSE 8080
-CMD ["uvicorn", "server:app", "--host", "0.0.0.0", "--port", "8080"]
+CMD ["sh", "-c", "exec uvicorn server:app --host 0.0.0.0 --port ${PORT:-8080}"]
