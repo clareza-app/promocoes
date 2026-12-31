@@ -38,6 +38,13 @@ async def startup():
     context=await pw.chromium.launch_persistent_context(str(DATA/"profile"),headless=True,viewport={"width":1280,"height":900})
     page=context.pages[0] if context.pages else await context.new_page()
     await page.goto(START,wait_until="domcontentloaded",timeout=60000)
+    context.on("page", on_new_page)
+
+async def on_new_page(new_page):
+    global page
+    page=new_page
+    try: await page.bring_to_front()
+    except Exception: pass
 
 @app.on_event("shutdown")
 async def shutdown():
@@ -65,7 +72,7 @@ async def live(ws:WebSocket):
         async def frames():
             while True:
                 async with lock: shot=await page.screenshot(type="jpeg",quality=60)
-                await ws.send_bytes(shot); await asyncio.sleep(1)
+                await ws.send_bytes(shot); await asyncio.sleep(0.4)
         async def controls():
             while True:
                 m=await ws.receive_json()
@@ -83,7 +90,7 @@ async def live(ws:WebSocket):
                     elif typ=="text":
                         v=m.get("value","")
                         if isinstance(v,str) and len(v)<=512:
-                            await page.keyboard.type(v,delay=18)
+                            await page.keyboard.type(v,delay=4)
                             await ws.send_json({"ack":"text","length":len(v),"ok":True})
                     elif typ=="scroll":
                         d=m.get("delta",0)
