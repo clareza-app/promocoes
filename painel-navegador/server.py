@@ -1,7 +1,7 @@
-import asyncio, base64, hmac, json, os
+import asyncio, hmac, os
 from pathlib import Path
 from urllib.parse import urlparse
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, WebSocket, WebSocketDisconnect, Response
 from fastapi.responses import HTMLResponse
 from playwright.async_api import async_playwright
 
@@ -10,7 +10,10 @@ if len(TOKEN)<32: raise RuntimeError("PANEL_TOKEN precisa ter pelo menos 32 cara
 DATA=Path(os.getenv("DATA_DIR","./data")); DATA.mkdir(parents=True,exist_ok=True)
 START="https://affiliate.shopee.com.br/"
 app=FastAPI(docs_url=None,redoc_url=None,openapi_url=None)
-lock=asyncio.Lock(); pw=context=page=None
+lock=asyncio.Lock(); session_lock=asyncio.Lock(); pw=context=page=None
+@app.get("/health")
+async def health():
+ return Response(status_code=204)
 @app.on_event("startup")
 async def startup():
  global pw,context,page
@@ -29,13 +32,16 @@ async def home():
 async def live(ws:WebSocket):
  origin=ws.headers.get("origin","")
  host=ws.headers.get("host","")
- if urlparse(origin).netloc!=host:
+ if urlparse(origin).scheme!="https" or urlparse(origin).netloc!=host:
   await ws.close(code=4403); return
  await ws.accept()
  try:
   msg=await asyncio.wait_for(ws.receive_json(),10)
   if not isinstance(msg,dict) or not hmac.compare_digest(str(msg.get("token","")),TOKEN):
    await ws.close(code=4401); return
+  if session_lock.locked():
+   await ws.close(code=4429); return
+  await session_lock.acquire()
   async def frames():
    while True:
     async with lock: b=await page.screenshot(type="jpeg",quality=55)
@@ -66,3 +72,5 @@ async def live(ws:WebSocket):
  except Exception:
   try: await ws.close(code=1011)
   except Exception: pass
+ finally:
+  if session_lock.locked() and locals().get("a") is not None: session_lock.release()
