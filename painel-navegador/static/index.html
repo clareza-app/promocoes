@@ -6,12 +6,12 @@
 <div class="row"><input id="token" type="password" autocomplete="off" placeholder="Código de acesso do painel"><button id="connect">Conectar</button></div>
 <div class="row"><input id="address" type="url" value="https://affiliate.shopee.com.br/" placeholder="Digite um endereço, por exemplo shopee.com.br"><button id="go">Abrir</button><button class="secondary" id="back">Voltar</button><button class="secondary" id="forward">Avançar</button><button class="secondary" id="home">Shopee Afiliados</button></div>
 <p id="status">Desconectado</p><img id="screen" alt="Tela do navegador remoto">
-<div class="row"><input id="typing" type="password" autocomplete="off" placeholder="Texto para digitar no campo selecionado"><button id="send">Digitar</button><button class="secondary" data-key="Enter">Enter</button><button class="secondary" data-key="Tab">Tab</button><button class="secondary" data-key="Backspace">Apagar</button></div>
+<div class="row"><input id="typing" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Digite e-mail ou texto para o campo remoto"><button id="send">Enviar texto</button><button class="secondary" data-key="Enter">Enviar Enter</button><button class="secondary" data-key="Tab">Tab</button><button class="secondary" data-key="Backspace">Apagar</button></div>
 <small>Faça login somente nesta tela. O perfil do navegador é persistido no servidor. Não compartilhe o código de acesso.</small></main>
 <script>
 let ws,oldUrl;const screen=document.querySelector('#screen'),status=document.querySelector('#status');
 function send(obj){if(ws&&ws.readyState===1)ws.send(JSON.stringify(obj));}
-document.querySelector('#connect').onclick=()=>{if(ws)ws.close();ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/live');ws.onopen=()=>ws.send(JSON.stringify({token:document.querySelector('#token').value}));ws.onmessage=e=>{if(oldUrl)URL.revokeObjectURL(oldUrl);oldUrl=URL.createObjectURL(e.data);screen.src=oldUrl;status.textContent='Conectado — navegador ativo';};ws.onclose=e=>status.textContent=e.code===4401?'Código de acesso inválido':'Desconectado';ws.onerror=()=>status.textContent='Falha na conexão';};
+document.querySelector('#connect').onclick=()=>{if(ws)ws.close();ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/live');ws.onopen=()=>ws.send(JSON.stringify({token:document.querySelector('#token').value}));ws.onmessage=e=>{if(typeof e.data==="string"){try{const m=JSON.parse(e.data);if(m.ack==="text")status.textContent="Texto enviado ao navegador remoto ("+m.length+" caracteres)";else if(m.ack==="key")status.textContent="Tecla "+m.key+" enviada ao navegador remoto";}catch{}return;}if(oldUrl)URL.revokeObjectURL(oldUrl);oldUrl=URL.createObjectURL(e.data);screen.src=oldUrl;status.textContent="Conectado — navegador ativo";};ws.onclose=e=>status.textContent=e.code===4401?'Código de acesso inválido':'Desconectado';ws.onerror=()=>status.textContent='Falha na conexão';};
 document.querySelector('#go').onclick=()=>send({type:'navigate',url:document.querySelector('#address').value});
 document.querySelector('#address').addEventListener('keydown',e=>{if(e.key==='Enter')document.querySelector('#go').click();});
 document.querySelector('#back').onclick=()=>send({type:'back'});document.querySelector('#forward').onclick=()=>send({type:'forward'});document.querySelector('#home').onclick=()=>{document.querySelector('#address').value='https://affiliate.shopee.com.br/';send({type:'home'});};
@@ -19,9 +19,9 @@ screen.onclick=e=>{const r=screen.getBoundingClientRect();send({type:'click',x:M
 screen.onwheel=e=>{e.preventDefault();send({type:'scroll',delta:Math.max(-1500,Math.min(1500,Math.round(e.deltaY)))});};
 let touchY=null;screen.addEventListener('touchstart',e=>{touchY=e.touches[0].clientY},{passive:true});screen.addEventListener('touchend',e=>{if(touchY!==null){const d=touchY-e.changedTouches[0].clientY;if(Math.abs(d)>18)send({type:'scroll',delta:Math.max(-1500,Math.min(1500,Math.round(d*2)))});touchY=null;}},{passive:true});
 const typing=document.querySelector('#typing');
-function sendTyping(andEnter=false){if(!ws||ws.readyState!==1){status.textContent='Conecte o navegador antes de digitar';return;}const value=typing.value;if(value)send({type:'text',value});typing.value='';if(andEnter)send({type:'key',key:'Enter'});}
-document.querySelector('#send').onclick=()=>sendTyping(false);
-typing.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();e.stopPropagation();sendTyping(true);}});
+function sendTyping(){if(!ws||ws.readyState!==1){status.textContent="Conecte o navegador antes de digitar";return;}const value=typing.value;if(!value)return;send({type:"text",value});typing.value="";}
+document.querySelector('#send').onclick=()=>sendTyping();
+typing.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();e.stopPropagation();sendTyping();}});
 document.querySelectorAll('[data-key]').forEach(b=>b.onclick=()=>send({type:'key',key:b.dataset.key}));
 
 </script></body></html>
